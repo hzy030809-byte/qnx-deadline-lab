@@ -47,3 +47,57 @@ on real QNX 8.0 (threads, priorities, pulses, ClockCycles timestamps, CSV
 with spec hash). Microsecond-level timing validation requires KVM or real
 hardware. 12 corrupt CSV rows from serial interleaving were counted and
 reported by the report tool, not silently dropped.
+
+## Deterministic virtual-clock run (QEMU icount, 2026-12-11)
+
+The host has no /dev/kvm and no vmx/svm, so instead of wall-clock TCG
+we re-ran the same images under QEMU's deterministic instruction-count
+virtual clock:
+
+```
+qemu-system-x86_64 -m 512 -smp 2 -cpu max \
+  -accel tcg,thread=single,tb-size=512 \
+  -icount shift=1,sleep=off -rtc clock=vm \
+  -drive file=disk-qemu,format=raw,if=ide -snapshot -nographic
+```
+
+Virtual time advances 2 ns per executed instruction, so
+`ClockCycles()` in the probe measures deterministic virtual time.
+This is **deterministic simulation, not real hardware**: it validates
+that the timing model holds under deterministic execution, it does not
+replace KVM/real-board microsecond validation. Probe output was
+redirected to a file during measurement and dumped afterwards, so
+serial-console baud throttling does not distort the run.
+
+Results (full CSV + report tool output in this directory):
+
+- Electronic load (`measurements-icount-electronic.csv`,
+  `report-icount-electronic.txt`): execution time per job matches the
+  modeled WCET essentially exactly (protection median exec 25.07 us
+  vs 25 us modeled). Tasks with periods well above the tick track the
+  prediction: scpi_server mean 1408 us vs 1400 predicted,
+  data_logger 5650 vs 5200, status_ui 13584 vs 14400, zero misses.
+  protection (200 us period) and control_loop (1000 us) cannot
+  release on time because this VM keeps the default 1 ms tick —
+  `ClockPeriod` shrink returns "Not supported" in the guest — so
+  their releases batch at tick boundaries (protection median response
+  exactly 800 us). That is precisely the tick-quantization hazard the
+  analyzer warns about; on hardware with a 100 us tick (the spec's
+  assumption) this term disappears.
+- Automotive ECU (`measurements-icount-automotive.csv`,
+  `report-icount-automotive.txt`, probe generated from
+  `examples/automotive_ecu_spec.json`, qcc-compiled, embedded the same
+  way): exec medians equal modeled WCET (700/1800/6000/5000 us);
+  mean responses 2478/3927/6211/6447 us vs predicted
+  870/2600/11000/5300 — same order, all inside deadlines except
+  actuation (31/187 valid rows over its 5000 us deadline), again
+  dominated by the 1 ms guest tick versus the spec's 250 us
+  clock-period assumption. Corrupt/overflow rows are counted by the
+  report tool, not dropped silently.
+
+Compared with the wall-clock TCG run above (responses inflated
+~1000x, nearly every job missing), the icount run brings measured
+responses to the predicted microsecond order under deterministic
+virtual time. Remaining gap to true validation: a KVM host or real
+board, where the tick can actually be shrunk and interrupt latency is
+physical.

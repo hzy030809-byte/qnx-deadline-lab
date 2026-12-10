@@ -1,0 +1,6 @@
+task                       n  predicted     mean      p99      max  deadline  misses  prediction covers max?
+actuation                187        870   2477.8     5198   5331.3      5000      31  NO - investigate
+can_gateway             1001       2600   3927.1   8749.1     8779     10000       0  NO - investigate
+diag_server              200       5300   6446.9   7442.4   8181.2     50000       0  NO - investigate
+ota_agent                500      11000   6211.4     6678   8346.5     60000       0  yes
+  warning: 1784 corrupt/invalid CSV rows were skipped (counted, not silently dropped).

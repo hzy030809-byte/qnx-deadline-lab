@@ -198,6 +198,17 @@ instrumentation to measure your actual system.
   generate → qcc → image → boot → measure → report loop on real
   QNX 8.0; it does **not** validate the predicted microsecond
   timings, which need KVM or real hardware.
+- **Deterministic virtual-clock follow-up (2026-12-11):** the same
+  images were re-run under QEMU `-icount shift=1` (2 ns of virtual
+  time per instruction), so `ClockCycles()` measures deterministic
+  virtual time. Per-job execution matches modeled WCET essentially
+  exactly, and tasks with periods well above the guest's 1 ms tick
+  track predictions closely (e.g. scpi_server mean 1408 us vs 1400
+  predicted, zero misses); sub-tick tasks batch at tick boundaries
+  because `ClockPeriod` shrink is unsupported in this VM — the exact
+  tick-quantization hazard the analyzer flags. This is deterministic
+  simulation, not hardware; details, CSVs and reports in
+  [docs/real-run/REAL-RUN.md](docs/real-run/REAL-RUN.md).
 
 ## Spec format
 
