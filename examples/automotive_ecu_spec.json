@@ -1,0 +1,59 @@
+{
+  "clock_period_us": 250,
+  "description": "Automotive body-domain ECU on QNX 8.0 (x86_64 QEMU target): brake-light and lock actuation path, CAN gateway, OTA update agent with an arbitrary deadline longer than its period, and a diagnostics server.",
+  "name": "body-domain-ecu",
+  "target": "x86_64",
+  "tasks": [
+    {
+      "cpu": 0,
+      "deadline_us": 5000,
+      "jitter_us": 50,
+      "name": "actuation",
+      "period_us": 5000,
+      "priority": 58,
+      "resources": [
+        {
+          "critical_section_us": 30,
+          "name": "vehicle_state"
+        }
+      ],
+      "role": "brake light / door lock actuation",
+      "wcet_us": 700
+    },
+    {
+      "cpu": 0,
+      "deadline_us": 10000,
+      "jitter_us": 100,
+      "name": "can_gateway",
+      "period_us": 10000,
+      "priority": 45,
+      "resources": [
+        {
+          "critical_section_us": 120,
+          "name": "vehicle_state"
+        }
+      ],
+      "role": "CAN frame routing",
+      "wcet_us": 1800
+    },
+    {
+      "cpu": 1,
+      "deadline_us": 60000,
+      "name": "ota_agent",
+      "period_us": 20000,
+      "priority": 20,
+      "role": "OTA download chunk processing (deadline > period)",
+      "wcet_us": 6000
+    },
+    {
+      "blocking_us": 300,
+      "cpu": 1,
+      "deadline_us": 50000,
+      "name": "diag_server",
+      "period_us": 50000,
+      "priority": 25,
+      "role": "UDS diagnostics server",
+      "wcet_us": 5000
+    }
+  ]
+}

@@ -1,0 +1,10 @@
+demo-out/
+/generated/
+__pycache__/
+*.pyc
+docs/real-run/qemu-image/
+docs/real-run/generated/deadline.ifs
+docs/real-run/generated/deadline_probe
+
+docs/real-run/INSTALL-LOG.md
+docs/real-run/mkqnximage*.log

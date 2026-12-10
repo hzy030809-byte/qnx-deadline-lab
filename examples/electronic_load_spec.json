@@ -1,0 +1,68 @@
+{
+  "name": "electronic-load-controller",
+  "description": "Four-quadrant source / electronic load controller on QNX 8.0: fast over-current protection, PI control loop, SCPI command server, data logging and a status UI.",
+  "target": "aarch64le",
+  "clock_period_us": 100,
+  "tasks": [
+    {
+      "name": "protection",
+      "priority": 60,
+      "period_us": 200,
+      "wcet_us": 25,
+      "deadline_us": 200,
+      "jitter_us": 5,
+      "cpu": 0,
+      "role": "over-current / over-voltage trip"
+    },
+    {
+      "name": "control_loop",
+      "priority": 50,
+      "period_us": 1000,
+      "wcet_us": 180,
+      "deadline_us": 1000,
+      "jitter_us": 10,
+      "cpu": 0,
+      "role": "ADC sampling + PI regulation",
+      "resources": [
+        {
+          "name": "instrument_bus",
+          "critical_section_us": 10
+        }
+      ]
+    },
+    {
+      "name": "scpi_server",
+      "priority": 30,
+      "period_us": 10000,
+      "wcet_us": 1200,
+      "deadline_us": 10000,
+      "blocking_us": 200,
+      "cpu": 1,
+      "role": "SCPI-over-TCP instrument commands",
+      "resources": [
+        {
+          "name": "instrument_bus",
+          "critical_section_us": 40
+        }
+      ]
+    },
+    {
+      "name": "data_logger",
+      "priority": 20,
+      "period_us": 50000,
+      "wcet_us": 4000,
+      "deadline_us": 50000,
+      "cpu": 1,
+      "role": "waveform logging to flash"
+    },
+    {
+      "name": "status_ui",
+      "priority": 10,
+      "period_us": 100000,
+      "wcet_us": 8000,
+      "deadline_us": 100000,
+      "cpu": 1,
+      "role": "front-panel display refresh"
+    }
+  ]
+}

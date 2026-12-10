@@ -1,0 +1,74 @@
+{
+  "clock_period_us": 100,
+  "description": "Single robot joint servo drive on QNX 8.0: torque safety monitor, 1 kHz current/velocity servo, trajectory interpolation, EtherCAT-style fieldbus cycle, and diagnostics. The servo and fieldbus share a state mutex, so priority-inheritance blocking is derived from the declared critical sections.",
+  "name": "robot-joint-controller",
+  "target": "aarch64le",
+  "tasks": [
+    {
+      "cpu": 0,
+      "deadline_us": 500,
+      "jitter_us": 5,
+      "name": "torque_safety",
+      "period_us": 500,
+      "priority": 62,
+      "role": "torque limit / safe-stop monitor",
+      "wcet_us": 40
+    },
+    {
+      "cpu": 0,
+      "deadline_us": 1000,
+      "jitter_us": 8,
+      "name": "servo_loop",
+      "period_us": 1000,
+      "priority": 55,
+      "resources": [
+        {
+          "critical_section_us": 15,
+          "name": "joint_state"
+        }
+      ],
+      "role": "current + velocity PI servo",
+      "wcet_us": 230
+    },
+    {
+      "cpu": 1,
+      "deadline_us": 5000,
+      "name": "trajectory",
+      "period_us": 5000,
+      "priority": 40,
+      "resources": [
+        {
+          "critical_section_us": 60,
+          "name": "joint_state"
+        }
+      ],
+      "role": "trajectory interpolation",
+      "wcet_us": 850
+    },
+    {
+      "blocking_us": 80,
+      "cpu": 1,
+      "deadline_us": 4000,
+      "name": "fieldbus",
+      "period_us": 4000,
+      "priority": 35,
+      "resources": [
+        {
+          "critical_section_us": 45,
+          "name": "joint_state"
+        }
+      ],
+      "role": "fieldbus cyclic exchange",
+      "wcet_us": 600
+    },
+    {
+      "cpu": 1,
+      "deadline_us": 100000,
+      "name": "diagnostics",
+      "period_us": 100000,
+      "priority": 15,
+      "role": "health monitoring and logging",
+      "wcet_us": 9000
+    }
+  ]
+}

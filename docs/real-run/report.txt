@@ -1,0 +1,7 @@
+task                       n  predicted     mean      p99      max  deadline  misses  prediction covers max?
+protection               326         30  31640.9   109942   205928       200     326  NO - investigate
+control_loop             156        280  65366.1   218650   219243      1000     156  NO - investigate
+scpi_server              152       1400  57474.5   200336   224599     10000     120  NO - investigate
+data_logger               18       5200   4969503.20161e+063.20161e+06     50000      18  NO - investigate
+status_ui                  3      144002.79778e+065.23514e+065.23514e+06    100000       2  NO - investigate
+  warning: 12 corrupt/invalid CSV rows were skipped (counted, not silently dropped).

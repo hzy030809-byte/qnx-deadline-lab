@@ -1,0 +1,16 @@
+[build-system]
+requires = ["setuptools>=61"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "qnx-deadline-lab"
+version = "0.2.0"
+description = "Predict, generate, and verify QNX 8.0 thread deadlines"
+requires-python = ">=3.10"
+license = { text = "MIT" }
+
+[project.scripts]
+qnx-deadline-lab = "qnx_deadline_lab.cli:main"
+
+[tool.setuptools]
+packages = ["qnx_deadline_lab"]
