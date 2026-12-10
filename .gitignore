@@ -8,3 +8,4 @@ docs/real-run/generated/deadline_probe
 
 docs/real-run/INSTALL-LOG.md
 docs/real-run/mkqnximage*.log
+docs/real-run/generated-aarch64/deadline_probe

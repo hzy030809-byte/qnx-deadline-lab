@@ -1,9 +1,23 @@
 # Real QNX 8.0 build & run evidence (2026-12-10)
 
 Environment: QNX SDP 8.0 (QNX Everywhere non-commercial license),
-QNX Software Center 2.0.4, QEMU 8.2.2, x86_64 target.
+QNX Software Center 2.0.4, QEMU 8.2.2. Both supported target
+architectures were cross-compiled with the real SDP `qcc`:
+**x86_64** (also booted and run in QEMU) and **aarch64le**
+(compile-verified).
 
-## Build
+## Build — aarch64le (2026-12-10)
+
+- Spec: `examples/electronic_load_spec.json` (aarch64le variant).
+- Generated target files in `generated-aarch64/`.
+- Command: `qcc -Vgcc_ntoaarch64le -O2 -Wall -Wextra -D_QNX_SOURCE
+  -o deadline_probe deadline_probe.c` → exit 0 (only the benign
+  `_QNX_SOURCE` redefinition warning).
+- Result: `ELF 64-bit LSB pie executable, ARM aarch64, dynamically
+  linked, interpreter /usr/lib/ldqnx-64.so.2`, 15,088 bytes —
+  see `build-aarch64.log`. Binary not committed.
+
+## Build — x86_64
 
 - Spec: `electronic_load_x86_64_spec.json` (electronic-load 5-thread model,
   x86_64 variant of `examples/electronic_load_spec.json`).

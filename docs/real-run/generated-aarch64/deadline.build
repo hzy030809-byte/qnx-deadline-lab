@@ -1,0 +1,19 @@
+# mkifs buildfile fragment for QNX 8.0 (aarch64le).
+# Merge into your BSP/QEMU image buildfile, then:
+#   mkifs -r $QNX_TARGET/aarch64le deadline.build deadline.ifs
+# The probe binary is embedded at /proc/boot/deadline_probe and started
+# from the init script; CSV goes to the console/serial log.
+
+[virtual=aarch64le] boot = {
+    startup-<your-bsp>  # e.g. startup-bcm2712-rpi5 on Pi 5
+    PATH=/proc/boot:/bin:/usr/bin:/sbin:/usr/sbin
+    LD_LIBRARY_PATH=/proc/boot:/lib:/usr/lib:/lib/dll:/opt/lib
+    procnto-smp-instr -v
+}
+
+[+script] init = {
+    display_msg "QNX Deadline Lab probe starting"
+    /proc/boot/deadline_probe 10
+}
+
+/proc/boot/deadline_probe=./deadline_probe

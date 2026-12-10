@@ -1,0 +1,30 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="760" height="300" font-family="sans-serif" font-size="13">
+<rect width="100%" height="100%" fill="white"/>
+<text x="150" y="24" font-size="15" font-weight="bold">Electronic-load example: predicted response vs deadline (log scale, us)</text>
+<line x1="150" y1="36" x2="150" y2="262" stroke="#ddd"/><text x="136" y="280" fill="#666">10</text>
+<line x1="281" y1="36" x2="281" y2="262" stroke="#ddd"/><text x="267" y="280" fill="#666">100</text>
+<line x1="412" y1="36" x2="412" y2="262" stroke="#ddd"/><text x="398" y="280" fill="#666">1,000</text>
+<line x1="543" y1="36" x2="543" y2="262" stroke="#ddd"/><text x="529" y="280" fill="#666">10,000</text>
+<line x1="674" y1="36" x2="674" y2="262" stroke="#ddd"/><text x="660" y="280" fill="#666">100,000</text>
+<text x="8" y="63">protection</text>
+<rect x="150" y="48" width="170" height="20" fill="#e8eef7" stroke="#9db8d9"/>
+<rect x="150" y="48" width="62" height="20" fill="#2f6fb2"/>
+<text x="326" y="63" fill="#333">30 / 200 us</text>
+<text x="8" y="107">control_loop</text>
+<rect x="150" y="92" width="262" height="20" fill="#e8eef7" stroke="#9db8d9"/>
+<rect x="150" y="92" width="190" height="20" fill="#2f6fb2"/>
+<text x="418" y="107" fill="#333">280 / 1,000 us</text>
+<text x="8" y="151">scpi_server</text>
+<rect x="150" y="136" width="393" height="20" fill="#e8eef7" stroke="#9db8d9"/>
+<rect x="150" y="136" width="281" height="20" fill="#2f6fb2"/>
+<text x="549" y="151" fill="#333">1,400 / 10,000 us</text>
+<text x="8" y="195">data_logger</text>
+<rect x="150" y="180" width="484" height="20" fill="#e8eef7" stroke="#9db8d9"/>
+<rect x="150" y="180" width="356" height="20" fill="#2f6fb2"/>
+<text x="640" y="195" fill="#333">5,200 / 50,000 us</text>
+<text x="8" y="239">status_ui</text>
+<rect x="150" y="224" width="524" height="20" fill="#e8eef7" stroke="#9db8d9"/>
+<rect x="150" y="224" width="414" height="20" fill="#2f6fb2"/>
+<text x="680" y="239" fill="#333">14,400 / 100,000 us</text>
+<rect x="150" y="288" width="14" height="10" fill="#2f6fb2"/><text x="170" y="297">predicted response</text>
+<rect x="330" y="288" width="14" height="10" fill="#e8eef7" stroke="#9db8d9"/><text x="350" y="297">deadline</text></svg>

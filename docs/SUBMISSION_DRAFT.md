@@ -73,10 +73,21 @@ expected values (24 tests total).
 - The analyzer encodes QNX scheduling semantics (higher number =
   higher priority, priority inheritance on message passing/mutexes,
   priority-ceiling abilities, tick period, runmask pinning).
-- [TODO before submit: attach the actual SDP build log and target or
-  QEMU run CSV + video footage. License is obtained and deployed;
-  build/run in progress. Do not claim a target run that did not
-  happen. Host stub-header syntax check is not a QNX build.]
+- **Real SDP build + run (2026-12-10):** SDP 8.0 installed under the
+  QNX Everywhere non-commercial license. The generated probe was
+  cross-compiled for **both architectures**: `qcc -Vgcc_ntox86_64`
+  (QNX x86-64 ELF) and `qcc -Vgcc_ntoaarch64le` (ARM aarch64 ELF,
+  15,088 bytes). An IFS was built with `mkifs`, a bootable image with
+  `mkqnximage --type=qemu --arch=x86_64`, QNX 8.0.0 booted in QEMU,
+  and the probe ran all five modeled threads emitting 669 lines of
+  real timing CSV. Logs and CSV: `docs/real-run/` in the repo.
+  Honest caveat: no KVM on the run host, so QEMU TCG emulation
+  inflated measured responses ~1000×; this proves the functional
+  loop on real QNX 8.0, not microsecond timing (needs KVM/hardware).
+- Public repo: https://github.com/hzy030809-byte/qnx-deadline-lab
+  (MIT). Codelab/tutorial: `docs/TUTORIAL.md` in the repo
+  [TODO: paste published tutorial URL if hosted separately].
+- [TODO before submit: paste YouTube demo video URL (<3 min).]
 
 ## Challenges
 Keeping the analysis honest: conservative SMP assumptions, explicit
@@ -92,8 +103,10 @@ when the answer is "your priorities are wrong."
 
 ## What's next
 Kernel-trace import (tracelogger output) to auto-extract WCETs, APS
-partition budget checks, SCHED_SPORADIC budget modeling, and a
-codelab tutorial (bonus-prize entry).
+partition budget checks, SCHED_SPORADIC budget modeling, and
+microsecond timing validation on KVM/real hardware. A step-by-step
+codelab tutorial ships in the repo (`docs/TUTORIAL.md`, entered for
+the Best Codelab/Tutorial bonus).
 
 ## Built with
 Python, C, QNX SDP 8.0 APIs, POSIX timers/pthreads.

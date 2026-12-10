@@ -59,19 +59,34 @@ loop, an SCPI command server, data logging, and a status UI. In power
 electronics a missed protection deadline is not a dropped frame — it is
 damaged hardware. Two more worked examples ship in `examples/`:
 
-| Example | Target | Highlights |
-|---|---|---|
-| `electronic_load_spec.json` | aarch64le | protection thread, PI loop, SCPI; blocking derived from a shared instrument bus |
-| `robot_joint_spec.json` | aarch64le | torque safety, 1 kHz servo, fieldbus; shared joint-state mutex |
-| `automotive_ecu_spec.json` | x86_64 (QEMU) | actuation path, CAN gateway, OTA agent with deadline > period |
+| Example | Target | Utilization | WCET headroom | Highlights |
+|---|---|---|---|---|
+| `electronic_load_spec.json` | aarch64le | 58.5% | **x2.87** | protection thread, PI loop, SCPI; blocking derived from a shared instrument bus |
+| `robot_joint_spec.json` | aarch64le | 72.0% | **x2.44** | torque safety, 1 kHz servo, fieldbus; shared joint-state mutex |
+| `automotive_ecu_spec.json` | x86_64 (QEMU) | 72.0% | **x2.35** | actuation path, CAN gateway, OTA agent with deadline > period |
 
-Existing QNX tooling (tracelogger, Momentics System Profiler) tells you
-what *did* happen on a running target; generic schedulability tools do
-not know QNX priority semantics, pulse release, runmasks, or tick
-quantization, and none of them generate the instrumented target
-program from the analyzed model. Deadline Lab is the design-time
-complement: prove it on the host, generate from the same numbers, then
-check the proof against the silicon.
+Headroom = the factor by which *every* WCET can grow before the first
+deadline breaks (measured with `analyze` on the shipped specs,
+2026-12-10). Predicted responses for the electronic-load example:
+
+![Predicted response vs deadline](docs/assets/timing.svg)
+
+### How this differs from existing tooling
+
+| | tracelogger / System Profiler | Generic RTA tools | **QNX Deadline Lab** |
+|---|---|---|---|
+| When | after the fact, on target | design time | design time **and** verify loop |
+| QNX semantics (priority inheritance, runmask, tick, pulse release) | observes them | usually absent | modeled explicitly |
+| Generates the instrumented target program | no | no | **yes, from the same spec** |
+| Model ↔ measurement traceability | manual | manual | **spec SHA-256 in analysis, code, CSV, report** |
+| Arbitrary deadlines (D > T), own jitter, equal-priority blocking | n/a | often first-job only | busy-window analysis, all charged |
+| Headroom / sensitivity / optimal priority assignment | no | sometimes | **built in** |
+
+Existing QNX tooling tells you what *did* happen on a running target;
+Deadline Lab is the design-time complement: prove it on the host,
+generate from the same numbers, then check the proof against the
+silicon. A step-by-step walkthrough is in
+[docs/TUTORIAL.md](docs/TUTORIAL.md).
 
 ## Quick start (host, no QNX SDP needed)
 
@@ -116,6 +131,12 @@ instrumentation to measure your actual system.
 
 ## Evidence of QNX use
 
+> **Verified on real QNX SDP 8.0 (2026-12-10):** probe cross-compiled
+> for **both x86_64 and aarch64le** with `qcc`; `mkifs` IFS and
+> `mkqnximage` QEMU image built; **QNX 8.0.0 booted in QEMU** and the
+> five modeled threads ran, emitting 669 lines of real timing CSV.
+> Full logs: [docs/real-run/REAL-RUN.md](docs/real-run/REAL-RUN.md).
+
 - Generated source uses QNX-specific APIs throughout:
   `ChannelCreate`, `ConnectAttach`, `SIGEV_PULSE_INIT`,
   `MsgReceivePulse`, `ClockCycles`, `ClockPeriod`,
@@ -136,6 +157,14 @@ instrumentation to measure your actual system.
   threads, emitting 669 lines of real timing CSV
   (`docs/real-run/measurements.csv`, serial log and build logs in
   `docs/real-run/`).
+- **aarch64le build (2026-12-10):** the same generated probe from the
+  aarch64le electronic-load spec was cross-compiled with
+  `qcc -Vgcc_ntoaarch64le` — ARM aarch64 ELF, interpreter
+  `/usr/lib/ldqnx-64.so.2`, 15,088 bytes
+  (`docs/real-run/build-aarch64.log`, sources in
+  `docs/real-run/generated-aarch64/`). Compile-verified for the
+  ARM target class (Raspberry Pi 5 / typical SoCs); the QEMU run
+  above is x86_64.
 - **Timing caveat, stated plainly:** the run host had no KVM, so
   QEMU used TCG software emulation; measured responses are inflated
   roughly three orders of magnitude versus the predictions and most

@@ -1,0 +1,8 @@
+$ qcc -Vgcc_ntoaarch64le -O2 -Wall -Wextra -D_QNX_SOURCE -o deadline_probe deadline_probe.c
+deadline_probe.c:14: warning: "_QNX_SOURCE" redefined
+   14 | #define _QNX_SOURCE
+      | 
+<command-line>: note: this is the location of the previous definition
+exit=0
+deadline_probe: ELF 64-bit LSB pie executable, ARM aarch64, version 1 (SYSV), dynamically linked, interpreter /usr/lib/ldqnx-64.so.2, BuildID[md5/uuid]=d480fb44dc3dc7c189a3f1aacde7b62d, with debug_info, not stripped
+-rwxrwx--- 1 root nogroup 15088 Dec 10 10:05 deadline_probe
