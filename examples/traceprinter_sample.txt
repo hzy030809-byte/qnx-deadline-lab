@@ -1,0 +1,20 @@
+TRACEPRINTER version 1.02
+ -- HEADER FILE INFORMATION --
+       TRACE_FILE_NAME:: /tmp/deadline.kev
+  TRACE_CYCLES_PER_SEC:: 1000000000
+       TRACE_CPU_NUM:: 2
+       TRACE_SYSNAME:: QNX
+ -- KERNEL EVENTS --
+t:0x00000000 CPU:00 THREAD  :THREADY       pid:100 tid:1 priority:60 policy:2
+t:0x00000064 CPU:00 THREAD  :THRUNNING     pid:100 tid:1 priority:60 policy:2
+t:0x00004e20 CPU:00 THREAD  :THRECEIVE     pid:100 tid:1 priority:60 policy:2
+t:0x00030d40 CPU:00 THREAD  :THREADY       pid:100 tid:1 priority:60 policy:2
+t:0x00030da4 CPU:00 THREAD  :THRUNNING     pid:100 tid:1 priority:60 policy:2
+t:0x00035a64 CPU:00 THREAD  :THRECEIVE     pid:100 tid:1 priority:60 policy:2
+t:0x000000c8 CPU:01 THREAD  :THREADY       pid:100 tid:2 priority:50 policy:2
+t:0x0000012c CPU:01 THREAD  :THRUNNING     pid:100 tid:2 priority:50 policy:2
+t:0x000186a0 CPU:01 THREAD  :THREADY       pid:100 tid:3 priority:30 policy:2
+t:0x00018704 CPU:01 THREAD  :THRUNNING     pid:100 tid:3 priority:30 policy:2
+t:0x0001d4c0 CPU:01 THREAD  :THRECEIVE     pid:100 tid:3 priority:30 policy:2
+t:0x0001d524 CPU:01 THREAD  :THRUNNING     pid:100 tid:2 priority:50 policy:2
+t:0x0002bf20 CPU:01 THREAD  :THNANOSLEEP   pid:100 tid:2 priority:50 policy:2

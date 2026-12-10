@@ -23,7 +23,7 @@ and the QEMU run. Cost: free (QNX Everywhere non-commercial license).
 ```sh
 git clone https://github.com/hzy030809-byte/qnx-deadline-lab
 cd qnx-deadline-lab
-python3 -m unittest discover -s tests   # 24 tests, all should pass
+python3 -m unittest discover -s tests   # 29 tests, all should pass
 ```
 
 ## Step 1 — Model your thread set
@@ -156,6 +156,27 @@ The report recomputes deadline misses from the spec (it does not trust
 the CSV), counts corrupt rows instead of dropping them silently, and
 flags a spec-hash mismatch if the CSV came from a different model —
 chain of custody from spec to silicon.
+
+## Step 8 — Bootstrap WCETs from an existing system (tracelogger)
+
+If the system already runs, measure first and model second. Capture a
+kernel trace on the instrumented kernel, export text, and import:
+
+```sh
+# on target: tracelogger -f /tmp/deadline.kev   (run your workload)
+traceprinter -f /tmp/deadline.kev > traceprinter.txt
+python3 -m qnx_deadline_lab import-trace traceprinter.txt \
+    --map 100:1=protection --map 100:2=control_loop -o fragment.json
+```
+
+`import-trace` sums each thread's running bursts per job (release to
+next blocking event, preemptions excluded), takes the observed
+maximum, applies a safety margin (default x1.25), and estimates the
+period from the minimum inter-release interval. The output is a spec
+fragment: fill in any `null` period/deadline, review the numbers —
+observed maxima are lower bounds, not proven WCETs — then run
+`analyze` on the completed spec. A sample export ships in
+`examples/traceprinter_sample.txt`.
 
 ## Where to go next
 

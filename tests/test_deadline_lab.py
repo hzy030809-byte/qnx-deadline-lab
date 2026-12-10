@@ -11,6 +11,9 @@ from qnx_deadline_lab.cli import EXAMPLE_SPEC, _synthetic_measurements, main
 from qnx_deadline_lab.codegen import generate_all, generate_c
 from qnx_deadline_lab.core import Spec, Task, analyze, response_time
 from qnx_deadline_lab.report import load_measurements, summarize
+from qnx_deadline_lab.traceimport import (parse_name_map,
+                                          parse_traceprinter,
+                                          spec_fragment)
 
 
 def spec_of(tasks, **kw):
@@ -253,3 +256,44 @@ class TestLogicRigor(unittest.TestCase):
             path = Path(tmp) / "bad.json"
             path.write_text('{"tasks": [{"name": "x"}]}')
             self.assertEqual(main(["analyze", str(path)]), 2)
+
+
+class TestTraceImport(unittest.TestCase):
+    SAMPLE = (Path(__file__).resolve().parents[1] / "examples"
+              / "traceprinter_sample.txt")
+
+    def test_sample_wcet_period_priority(self):
+        stats, cps = parse_traceprinter(self.SAMPLE.read_text())
+        self.assertEqual(cps, 1_000_000_000)
+        frag = spec_fragment(stats, parse_name_map(
+            ["100:1=protection", "100:2=control_loop"]))
+        by_name = {t["name"]: t for t in frag["tasks"]}
+        # protection: max job 19.9us, x1.25 margin -> 25; period 200.
+        self.assertEqual(by_name["protection"]["wcet_us"], 25)
+        self.assertEqual(by_name["protection"]["period_us"], 200)
+        self.assertEqual(by_name["protection"]["priority"], 60)
+        # control_loop preempted once: bursts sum to 159.6us -> 200.
+        self.assertEqual(by_name["control_loop"]["wcet_us"], 200)
+        self.assertIsNone(by_name["control_loop"]["period_us"])
+
+    def test_missing_cycles_header_rejected(self):
+        with self.assertRaises(ValueError):
+            parse_traceprinter("t:0x0 CPU:00 THREAD :THRUNNING pid:1 tid:1")
+
+    def test_margin_below_one_rejected(self):
+        stats, _ = parse_traceprinter(self.SAMPLE.read_text())
+        with self.assertRaises(ValueError):
+            spec_fragment(stats, margin=0.9)
+
+    def test_bad_map_rejected(self):
+        with self.assertRaises(ValueError):
+            parse_name_map(["protection"])
+
+    def test_cli_import_trace(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            out = Path(tmp) / "fragment.json"
+            rc = main(["import-trace", str(self.SAMPLE),
+                       "--map", "100:1=protection", "-o", str(out)])
+            self.assertEqual(rc, 0)
+            data = json.loads(out.read_text())
+            self.assertEqual(len(data["tasks"]), 3)

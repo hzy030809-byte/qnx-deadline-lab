@@ -106,7 +106,32 @@ python3 -m qnx_deadline_lab analyze examples/automotive_ecu_spec.json --json
 python3 -m qnx_deadline_lab optimize examples/electronic_load_spec.json
 python3 -m qnx_deadline_lab generate examples/electronic_load_spec.json -o generated
 python3 -m qnx_deadline_lab report examples/electronic_load_spec.json measurements.csv --html report.html
+python3 -m qnx_deadline_lab import-trace traceprinter.txt --map 100:1=protection -o fragment.json
 ```
+
+### Bootstrapping WCETs from tracelogger
+
+Already have a running system? Capture a kernel trace with
+`tracelogger`, export it with `traceprinter`, and let `import-trace`
+extract per-thread execution times into a spec fragment:
+
+```sh
+# on target (instrumented kernel): tracelogger -f /tmp/deadline.kev
+traceprinter -f /tmp/deadline.kev > traceprinter.txt
+python3 -m qnx_deadline_lab import-trace traceprinter.txt \
+    --map 100:1=protection --map 100:2=control_loop -o fragment.json
+```
+
+A job is the execution between a thread's release and its next
+blocking event (`THRECEIVE`, `THNANOSLEEP`, `THMUTEX`, ...); running
+bursts are summed across preemptions, so the estimate is execution
+time, not response time. The fragment reports the observed maximum
+job time per thread, applies a safety margin (default x1.25,
+`--margin`), and estimates the period from the minimum observed
+inter-release interval. Observed maxima are lower bounds from one
+trace, not proven WCETs — the fragment labels them as such; review
+before feeding `analyze`. Try it on
+`examples/traceprinter_sample.txt`.
 
 Exit codes are CI-friendly: `0` schedulable / no misses, `1` predicted
 or measured miss, `2` bad spec or unreadable input (clean error, no
@@ -220,7 +245,7 @@ self-describing enough to audit a verdict without rerunning the tool.
 python3 -m unittest discover -s tests -v
 ```
 
-24 tests, including hand-computed response times, an arbitrary-deadline
+29 tests, including hand-computed response times, an arbitrary-deadline
 case where the second job is worst, equal-priority and
 priority-inheritance blocking, spec-validation rejection cases,
 optimal-assignment search, report corruption/hash-mismatch handling,

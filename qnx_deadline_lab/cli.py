@@ -1,4 +1,5 @@
-"""QNX Deadline Lab CLI: analyze / generate / report / demo."""
+"""QNX Deadline Lab CLI: analyze / generate / report / optimize /
+import-trace / demo."""
 from __future__ import annotations
 
 import argparse
@@ -12,6 +13,7 @@ from .core import (Spec, analyze, format_analysis, format_sensitivity,
                    optimal_priorities, sensitivity)
 from .report import (format_summary, load_measurements, render_html,
                      report_warnings, summarize)
+from .traceimport import parse_name_map, parse_traceprinter, spec_fragment
 
 EXAMPLE_SPEC = {
     "name": "electronic-load-controller",
@@ -120,6 +122,20 @@ def _main(argv: list[str] | None = None) -> int:
                        help="Audsley optimal priority assignment check")
     p.add_argument("spec")
 
+    p = sub.add_parser(
+        "import-trace",
+        help="extract observed per-thread WCETs from a tracelogger / "
+             "traceprinter text export into a spec fragment")
+    p.add_argument("trace", help="traceprinter text output file")
+    p.add_argument("--map", action="append", default=[],
+                   metavar="PID:TID=NAME",
+                   help="name a thread, e.g. --map 100:1=protection")
+    p.add_argument("--margin", type=float, default=1.25,
+                   help="safety margin over observed max job time "
+                        "(default 1.25; observed max is a lower bound)")
+    p.add_argument("-o", "--out", default=None,
+                   help="write fragment JSON here instead of stdout")
+
     p = sub.add_parser("demo", help="write example spec + synthetic measurements and run all steps")
     p.add_argument("-o", "--outdir", default="demo-out")
 
@@ -157,6 +173,26 @@ def _main(argv: list[str] | None = None) -> int:
                        "from QNX 8.0."), encoding="utf-8")
         print(f"\nHTML report: {html_path}")
         return 0 if analysis.schedulable else 1
+
+    if args.cmd == "import-trace":
+        text = Path(args.trace).read_text(encoding="utf-8",
+                                          errors="replace")
+        stats, _cps = parse_traceprinter(text)
+        if not stats:
+            print("error: no complete thread jobs found in trace",
+                  file=sys.stderr)
+            return 2
+        fragment = spec_fragment(stats, parse_name_map(args.map),
+                                 margin=args.margin)
+        out = json.dumps(fragment, indent=2) + "\n"
+        if args.out:
+            Path(args.out).write_text(out, encoding="utf-8")
+            print(f"Wrote {args.out}: {len(fragment['tasks'])} threads, "
+                  "observed WCET lower bounds with margin; fill in any "
+                  "null period/deadline before analyze.")
+        else:
+            print(out, end="")
+        return 0
 
     spec = Spec.load(args.spec)
     analysis = analyze(spec)
