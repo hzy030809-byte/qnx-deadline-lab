@@ -67,7 +67,10 @@ damaged hardware. Two more worked examples ship in `examples/`:
 
 Headroom = the factor by which *every* WCET can grow before the first
 deadline breaks (measured with `analyze` on the shipped specs,
-2026-12-10). Predicted responses for the electronic-load example:
+2026-12-10). The electronic-load example has **five tasks; in the
+default configuration all five meet their deadlines in the model**
+(predicted responses 30 / 280 / 1400 / 5200 / 14400 us), with WCET
+headroom **x2.87**. The host test suite is **29 tests, all passing**. Predicted responses for the electronic-load example:
 
 ![Predicted response vs deadline](docs/assets/timing.svg)
 
@@ -201,13 +204,26 @@ instrumentation to measure your actual system.
 - **Deterministic virtual-clock follow-up (2026-12-11):** the same
   images were re-run under QEMU `-icount shift=1` (2 ns of virtual
   time per instruction), so `ClockCycles()` measures deterministic
-  virtual time. Per-job execution matches modeled WCET essentially
-  exactly, and tasks with periods well above the guest's 1 ms tick
-  track predictions closely (e.g. scpi_server mean 1408 us vs 1400
-  predicted, zero misses); sub-tick tasks batch at tick boundaries
-  because `ClockPeriod` shrink is unsupported in this VM — the exact
-  tick-quantization hazard the analyzer flags. This is deterministic
-  simulation, not hardware; details, CSVs and reports in
+  virtual time. What this proves, stated precisely: **real QNX 8.0
+  booted and ran the five modeled threads in x86_64 QEMU**;
+  `icount` time is virtual time, **not hardware timing validation**;
+  and the **aarch64le build is cross-compile-verified only** (never
+  run). Per-job execution matches modeled WCET essentially exactly
+  (protection median exec 25.08 us vs 25 modeled). The first icount
+  capture contained **9422 invalid rows (~45%)** and one scpi_server
+  outlier miss (max 16049.4 us vs its 10000 us deadline) — root
+  cause: a probe bug attributing backlogged/coalesced timer pulses
+  to future releases. That bug is fixed in the generator (with a
+  regression test), the probe was rebuilt and the capture re-run:
+  the shipped CSV now has **0 invalid rows** (20740 valid samples).
+  In the clean capture scpi_server mean response is 1919.8 us vs
+  1400 predicted, max 2451.1 us, **0 misses** in 1001 samples — a
+  mean above prediction, reported as measured, not rounded into a
+  pass; sub-tick protection/control_loop still miss under the
+  guest's 1 ms tick (see REAL-RUN.md).
+  Sub-tick tasks batch at tick boundaries because `ClockPeriod`
+  shrink is unsupported in this VM — the exact tick-quantization
+  hazard the analyzer flags. Details, CSVs and reports in
   [docs/real-run/REAL-RUN.md](docs/real-run/REAL-RUN.md).
 
 ## Spec format

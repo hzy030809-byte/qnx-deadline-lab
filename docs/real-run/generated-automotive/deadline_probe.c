@@ -11,7 +11,9 @@
  * loop stands in for the real workload body: replace spin_us() calls
  * with your control/IO code and keep the instrumentation.
  */
+#ifndef _QNX_SOURCE
 #define _QNX_SOURCE
+#endif
 #include <errno.h>
 #include <pthread.h>
 #include <sched.h>
@@ -119,22 +121,32 @@ static void *task_thread(void *arg) {
             break;
         }
         uint64_t start = now_ns();
+        uint64_t release = expected_release;
+        if (release > start) {
+            /* Queued timer pulses can be delivered back-to-back after
+               a backlog (e.g. sub-tick periods under a 1 ms tick),
+               which would attribute this job to a release still in
+               the future and underflow the unsigned response.
+               Attribute it to its actual start and resynchronize. */
+            release = start;
+        }
         spin_us(cfg->wcet_us);
         uint64_t finish = now_ns();
-        uint64_t response = finish - expected_release;
+        uint64_t response = finish - release;
         pthread_mutex_lock(&print_lock);
         printf("%s,%llu,%llu,%llu,%llu,%d\n", cfg->name,
-               (unsigned long long)expected_release,
+               (unsigned long long)release,
                (unsigned long long)start,
                (unsigned long long)finish,
                (unsigned long long)response,
                response > cfg->deadline_us * 1000ULL ? 1 : 0);
         fflush(stdout);
         pthread_mutex_unlock(&print_lock);
-        expected_release += cfg->period_us * 1000ULL;
-        if (expected_release < finish) {
-            /* Fell a full period behind; resynchronize. */
-            expected_release = finish + cfg->period_us * 1000ULL;
+        /* Advance past every release already in the past (missed or
+           coalesced pulses), never just one period. */
+        expected_release = release + cfg->period_us * 1000ULL;
+        while (expected_release <= finish) {
+            expected_release += cfg->period_us * 1000ULL;
         }
     }
     timer_delete(timerid);

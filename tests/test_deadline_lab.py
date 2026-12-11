@@ -77,6 +77,13 @@ class TestCodegen(unittest.TestCase):
                       "pthread_setschedparam", "SCHED_FIFO", "_NTO_TCTL_RUNMASK",
                       "protection", "control_loop", "scpi_server"):
             self.assertIn(token, code)
+        # _QNX_SOURCE must be guarded: the Makefile also passes
+        # -D_QNX_SOURCE, and an unguarded #define warns on redefinition.
+        self.assertIn("#ifndef _QNX_SOURCE", code)
+        # Backlogged/coalesced pulses must not attribute a job to a
+        # future release (unsigned response underflow -> invalid CSV).
+        self.assertIn("if (release > start)", code)
+        self.assertIn("while (expected_release <= finish)", code)
 
     def test_generate_all_writes_build_files(self):
         with tempfile.TemporaryDirectory() as tmp:

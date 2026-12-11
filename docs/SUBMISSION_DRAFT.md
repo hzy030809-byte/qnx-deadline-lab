@@ -57,7 +57,7 @@ was hardened against the classic traps: first-job-only analysis
 under arbitrary deadlines, optimistic equal-priority handling, own
 release jitter dropped from the response, and silent rounding between
 model and code — each has a regression test with hand-computed
-expected values (24 tests total).
+expected values (29 tests total).
 
 ## Evidence of QNX use
 - `qnx_deadline_lab/codegen.py` generates QNX-specific source:
@@ -84,10 +84,32 @@ expected values (24 tests total).
   Honest caveat: no KVM on the run host, so QEMU TCG emulation
   inflated measured responses ~1000×; this proves the functional
   loop on real QNX 8.0, not microsecond timing (needs KVM/hardware).
+- **Deterministic virtual-clock follow-up:** QEMU `-icount shift=1`
+  (2 ns virtual time/instruction); protection exec median 25.08 us
+  vs 25 modeled. Stated precisely: real QNX 8.0 booted and ran the
+  five modeled threads in x86_64 QEMU; icount is virtual time, not
+  hardware timing validation; aarch64le is cross-compile-verified
+  only. Disclosure: the first capture had 9422 of 20818 invalid
+  rows (~45%) and one scpi_server outlier miss (max 16049.4 us vs
+  10000 us deadline) from a probe backlog-attribution bug. Fixed in
+  the generator with a regression test, probe rebuilt, capture
+  re-run: shipped CSV has 0 invalid rows; scpi_server mean
+  1919.8 us vs 1400 predicted, max 2451.1 us, 0 misses in 1001
+  samples (mean above prediction, reported as measured). Sub-tick tasks batch at the 1 ms guest
+  tick (ClockPeriod shrink unsupported in this VM) — the
+  tick-quantization hazard the analyzer flags.
+- **tracelogger import shipped:** `import-trace` parses traceprinter
+  exports, sums job bursts across preemptions, emits spec fragment
+  with observed-max x1.25, labeled observed lower bound.
 - Public repo: https://github.com/hzy030809-byte/qnx-deadline-lab
-  (MIT). Codelab/tutorial: `docs/TUTORIAL.md` in the repo
-  [TODO: paste published tutorial URL if hosted separately].
-- [TODO before submit: paste YouTube demo video URL (<3 min).]
+  (MIT). Tutorial: https://github.com/hzy030809-byte/qnx-deadline-lab/blob/main/docs/TUTORIAL.md
+- Demo video v2 (2:34): https://youtu.be/TJ3PJKyzyu4
+- Canonical numbers (same in README / REAL-RUN / Devpost): five
+  tasks, default configuration meets all deadlines in the model,
+  WCET headroom x2.87, 29 tests all passing, both architectures
+  compile warning-free after the `_QNX_SOURCE` guard fix
+  (2026-12-11 rebuilds; the first build had that one redefinition
+  warning).
 
 ## Challenges
 Keeping the analysis honest: conservative SMP assumptions, explicit
@@ -102,8 +124,7 @@ this code grow before it breaks?") and an optimal-assignment fallback
 when the answer is "your priorities are wrong."
 
 ## What's next
-Kernel-trace import (tracelogger output) to auto-extract WCETs, APS
-partition budget checks, SCHED_SPORADIC budget modeling, and
+APS partition budget checks, SCHED_SPORADIC budget modeling, and
 microsecond timing validation on KVM/real hardware. A step-by-step
 codelab tutorial ships in the repo (`docs/TUTORIAL.md`, entered for
 the Best Codelab/Tutorial bonus).

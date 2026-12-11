@@ -47,6 +47,6 @@ on camera and use the labeled synthetic demo data — never present
 synthetic data as measured.)*
 
 **2:35-2:55 — Close.** "Three more worked examples ship in the repo —
-robot joint, automotive ECU. Zero dependencies, MIT licensed, 24
+robot joint, automotive ECU. Zero dependencies, MIT licensed, 29
 tests. QNX Deadline Lab: catch the missed deadline on your desk, not
 in the field."
